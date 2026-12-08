@@ -1,0 +1,73 @@
+# Biyo-Asistan kaynak listesi
+# Asistan SADECE bu listedeki kaynaklardan cevap verir.
+#
+# Kurallar:
+#   - sabit: true   -> her zaman kullanılır, basım yılı kuralı uygulanmaz
+#   - sabit: false  -> OGM Materyal'den gelen kitaplar; basim_yili >= min_basim_yili olmalı
+#   - Aynı kitabın birden fazla basımı aynı anda aktif olamaz (yeni basım gelince eskisi kaldırılır)
+
+min_basim_yili: 2025
+
+kaynaklar:
+  - id: campbell
+    ad: "Campbell & Reece – Biyoloji (6. baskıdan çeviri, Palme)"
+    dosya: raw/sabit/campbell-biyoloji.pdf
+    yayin: "Palme Yayıncılık"
+    baski: "6. baskıdan çeviri"
+    sabit: true
+    sayfa: 1101
+    not: "OCR'lı metin katmanı var (bazı OCR hataları mevcut). PDF 1-900: PDF sayfa no = basılı sayfa no."
+    # PDF 901'den itibaren her PDF sayfası iki kitap sayfasını yan yana içerir (sol + sağ).
+    # sol_ilk: aralığın ilk PDF sayfasındaki SOL kitap sayfasının numarası; her PDF sayfasında 2 artar.
+    # Köşe numaralarıyla doğrulandı (scripts/check_data.py).
+    cift_sayfa:
+      - {pdf: [901, 911], sol_ilk: 900}
+      - {pdf: [912, 1017], sol_ilk: 920}
+      - {pdf: [1018, 1064], sol_ilk: 1130}
+      - {pdf: [1066, 1081], etiket: "Sözlük"}
+    atla: [912, 1018, 1065]      # 912 ve 1018: önceki sayfanın tekrar taranmış kopyası; 1065: görsel kaynakçası
+    atla_aralik: [[1082, 1101]]  # dizin (yalnızca sayfa numarası listeleri; aramayı kirletir)
+
+  - id: meb-10
+    ad: "Biyoloji 10. Sınıf Ders Kitabı (MEB)"
+    dosya: raw/ogm/biyoloji-10.pdf
+    yayin: "MEB Yayınları"
+    baski: "2026 basımı"
+    sabit: true
+    basim_yili: 2026
+    sayfa: 193
+    kaynak_url: https://ogm-large-cdn.eba.gov.tr/materyal/Etkilesimlikitap/09f62a7e-20f7-43b2-99c6-b67d24e0809a/pdf.pdf
+    not: "TTKB 23.05.2025 kararı. Kapak, elimizdeki basılı kitapla aynı."
+
+  - id: meb-11
+    ad: "Biyoloji 11. Sınıf Ders Kitabı (MEB)"
+    dosya: raw/ogm/biyoloji-11.pdf
+    yayin: "MEB Yayınları"
+    baski: "2026 basımı"
+    sabit: true
+    basim_yili: 2026
+    sayfa: 240
+    kaynak_url: https://ogm-large-cdn.eba.gov.tr/materyal/Etkilesimlikitap/95f41768-114e-4b88-9a4e-b23ef25c6052/pdf.pdf
+    not: "TTKB 30.06.2026 kararı. Kapak, elimizdeki basılı kitapla aynı."
+
+  - id: meb-09
+    ad: "Biyoloji 9. Sınıf Ders Kitabı (MEB)"
+    dosya: raw/ogm/biyoloji-09.pdf
+    yayin: "MEB Yayınları"
+    baski: "2026 basımı"
+    sabit: false
+    basim_yili: 2026
+    sayfa: 185
+    kaynak_url: https://ogm-large-cdn.eba.gov.tr/materyal/Etkilesimlikitap/c6469eed-d5c9-4d94-b410-3db57f36dd13/pdf.pdf
+    not: "TTKB 17.07.2024 kararı."
+
+  - id: meb-12
+    ad: "Biyoloji 12. Sınıf Ders Kitabı (MEB)"
+    dosya: raw/ogm/biyoloji-12.pdf
+    yayin: "MEB Yayınları"
+    baski: "2026 basımı"
+    sabit: false
+    basim_yili: 2026
+    sayfa: 213
+    kaynak_url: https://ogm-large-cdn.eba.gov.tr/materyal/Etkilesimlikitap/79cbecfa-b783-4472-9ba2-3933ffeb9b72/pdf.pdf
+    not: "2026 basımı ama içerik eski programa göre (TTKB 28.11.2022 kararı, 2022-2023'ten itibaren 5 yıl geçerli)."

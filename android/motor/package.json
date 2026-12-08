@@ -1,0 +1,1 @@
+{"name":"biyo-motor","private":true,"version":"0.2.0","type":"module","dependencies":{"@anthropic-ai/sdk":"latest"},"devDependencies":{"esbuild":"latest"}}

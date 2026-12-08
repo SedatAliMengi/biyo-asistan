@@ -1,0 +1,16 @@
+{
+  "name": "Biyo-Asistan",
+  "short_name": "Biyo-Asistan",
+  "description": "Campbell ve MEB biyoloji kitaplarından kaynaklı cevaplar",
+  "lang": "tr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#221A4F",
+  "theme_color": "#221A4F",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

@@ -1,0 +1,19 @@
+# Büyük kaynak dosyaları git'e girmez
+data/raw/
+data/processed/
+__pycache__/
+.env
+.venv/
+data/index/
+data/models/
+
+# Android derleme çıktıları ve imza anahtarı
+android/build/
+android/imza.keystore
+android/assets/
+android/motor/node_modules/
+*.apk
+
+# Test verileri (soru bankası metinleri ve model cevapları)
+data/test/
+.claude/

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Biyo-Asistan</title>
+  <meta name="theme-color" content="#F6F4FC">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&family=Fredoka:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="uygulama">
+    <header class="ust">
+      <img src="icon.svg" alt="" width="44" height="44">
+      <h1>Biyo-Asistan</h1>
+      <button type="button" class="hap" id="yeni">Yeni sohbet</button>
+    </header>
+
+    <main class="akis" id="akis" aria-live="polite">
+      <div class="karsilama" id="karsilama">
+        <div class="sarmal" id="sarmal" aria-hidden="true"></div>
+        <h2>Merhaba! Ne sormak istersiniz?</h2>
+        <p>Sorunuzu yazın ya da fotoğrafını gönderin. Cevabın hangi kitaptan ve hangi sayfadan geldiğini altında yazarım.</p>
+        <div class="ornekler" id="ornekler">
+          <button type="button" class="ornek">Mitoz ile mayoz arasındaki farklar nelerdir?</button>
+          <button type="button" class="ornek">Nefronda idrar nasıl oluşur?</button>
+          <button type="button" class="ornek">Enzim aktivitesini neler etkiler?</button>
+        </div>
+      </div>
+    </main>
+
+    <form class="yaz" id="form" autocomplete="off">
+      <div class="onizleme" id="onizleme" hidden>
+        <img id="onizleme-resim" alt="Eklenen görsel">
+        <span id="onizleme-yazi">Görsel eklendi</span>
+        <button type="button" class="hap kucuk" id="gorsel-sil">Kaldır</button>
+      </div>
+      <div class="yaz-satir">
+        <input type="file" id="dosya" accept="image/*" hidden>
+        <button type="button" class="ekle" id="ekle" aria-label="Görsel ekle" title="Görsel ekle">
+          <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="8.500" cy="10" r="1.800" fill="currentColor"/><path d="M4 17l5-4.500 3.500 3 3-2.500L20 17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button type="button" class="ekle" id="mikrofon" aria-label="Sesle sor" title="Sesle sor" hidden>
+          <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M5.500 11a6.500 6.500 0 0 0 13 0M12 17.500V21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </button>
+        <label class="gizli" for="soru">Sorunuz</label>
+        <textarea id="soru" rows="1" placeholder="Sorunuzu yazın…" maxlength="2000" enterkeyhint="send"></textarea>
+        <button type="submit" class="gonder" id="sor" aria-label="Gönder">
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 19V6M6 11.500l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <div class="sayfa" id="sayfa" role="dialog" aria-modal="true" aria-labelledby="sayfa-adi" hidden>
+    <div class="sayfa-kutu">
+      <header class="sayfa-ust">
+        <strong id="sayfa-adi"></strong>
+        <button type="button" class="hap" id="kapat">Kapat</button>
+      </header>
+      <div class="sayfa-govde" id="sayfa-govde"><img id="sayfa-resim" alt=""></div>
+      <footer class="sayfa-alt">
+        <button type="button" class="hap" id="onceki">Önceki sayfa</button>
+        <button type="button" class="hap" id="sonraki">Sonraki sayfa</button>
+      </footer>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
