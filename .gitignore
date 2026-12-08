@@ -17,3 +17,6 @@ android/motor/node_modules/
 # Test verileri (soru bankası metinleri ve model cevapları)
 data/test/
 .claude/
+
+# Herkese açık tanıtım deposu (ayrı bir git deposu)
+vitrin/
