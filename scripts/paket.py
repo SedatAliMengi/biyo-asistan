@@ -32,6 +32,25 @@ SEARCH_QUERY = """Kullanıcının biyoloji sorusunu, ders kitaplarında anahtar 
 Sadece sorguyu tek satır olarak yaz, başka hiçbir şey yazma. Soru biyolojiyle ilgili değilse soruyu aynen yaz."""
 
 
+# ÖSYM çıkmış soruları: görselde ya da soruda sınav etiketi varsa sorgunun yanında o da istenir.
+EXAM_TAG = """
+
+Ayrıca: soruda ya da görselde bir ÖSYM sınav etiketi görüyorsan (ör. "2019 AYT", "LYS 2016", "2021-TYT/Fen Bilimleri", "(2017 YGS)"),
+sorgudan sonra şu iki satırı da yaz:
+SINAV: <yıl> <YGS, LYS, TYT ya da AYT; belli değilse boş bırak>
+METIN: <sorunun kökü, yazıldığı gibi, en çok 60 kelime>
+Etiket yoksa bu satırları yazma."""
+
+# data/osym/sorular.json varsa cevap istemine eklenen kural
+EXAM_RULE = """
+9. <resmi_cevaplar> verilmişse bunlar ÖSYM'nin kendi yayımladığı çıkmış sorular ve resmi cevap anahtarlarıdır.
+   Kullanıcının sorusu adaylardan biriyle AYNI soruysa (kökü ve şıkları örtüşüyorsa) cevabına tam olarak şu cümleyle başla:
+   "ÖSYM'nin resmi cevap anahtarına göre doğru cevap: X. [R1]" (X o adayın resmi_cevap değeri, R'den sonraki sayı adayın numarası).
+   Sonra o şıkkın neden doğru olduğunu yine yalnızca <kaynaklar> ile açıkla; kaynaklar yetmiyorsa bunu söyle, ama resmi cevabı
+   değiştirme ve tartışma. resmi_cevap "İPTAL" ise ÖSYM'nin bu soruyu iptal ettiğini söyle. Bu durumda 3. kuraldaki cümleyle başlama.
+   Adayların hiçbiri kullanıcının sorusuyla aynı değilse resmi cevaplardan hiç söz etme ve [R..] yazma."""
+
+
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     demo = "--deneme" in sys.argv
@@ -65,10 +84,16 @@ def main() -> None:
     pages = [[p["image"], p["page_label"], p["source"]] for p in read_jsonl(PROCESSED / "pages.jsonl")]
 
     (OUT / "veri").mkdir(parents=True, exist_ok=True)
+    osym_dosya = ROOT / "data" / "osym" / "sorular.json"
+    osym = json.loads(osym_dosya.read_text(encoding="utf-8")) if osym_dosya.exists() else []
+    osym = [{k: q[k] for k in ("sinav", "yil", "no", "soru", "siklar", "dogru")} for q in osym if q["yil"] >= 2015]
+    print(f"  {len(osym)} ÖSYM çıkmış sorusu (resmi cevap anahtarıyla)")
     paket = {
-        "parcalar": chunks, "kitaplar": books, "sayfalar": pages,
+        "parcalar": chunks, "kitaplar": books, "sayfalar": pages, "osym": osym,
         "model": ask.MODEL, "top_k": ask.TOP_K + 2,
-        "istem": {"cevap": ask.SYSTEM, "arama": SEARCH_QUERY, "gorsel": server.IMAGE_QUERY},
+        "istem": {"cevap": ask.SYSTEM + (EXAM_RULE if osym else ""),
+                  "arama": SEARCH_QUERY + (EXAM_TAG if osym else ""),
+                  "gorsel": server.IMAGE_QUERY + (EXAM_TAG if osym else "")},
     }
     (OUT / "veri" / "paket.json").write_text(json.dumps(paket, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (OUT / "veri" / "ayar.json").write_text(json.dumps({"anahtar": "" if demo else key, "deneme": demo}), encoding="utf-8")

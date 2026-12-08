@@ -28,7 +28,7 @@
   // Modelin [1], [2] kaynak numaraları gösterilmez; kaynak cevabın altında cümle olarak yazılır.
   function bicimle(metin) {
     const satirIci = (s) => kacis(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
-    const temiz = metin.replace(/\s*\[\d+\]/g, "").replace(/\s*\[\d*$/, "");
+    const temiz = metin.replace(/\s*\[R?\d+\]/g, "").replace(/\s*\[R?\d*$/, "");
     const html = [];
     let liste = null;
     const kapat = () => { if (liste) { html.push(`</${liste}>`); liste = null; } };
@@ -295,11 +295,6 @@
   soruKutusu.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); }
   });
-  $("ornekler").addEventListener("click", (e) => {
-    const d = e.target.closest(".ornek");
-    if (d) sor(d.textContent, null);
-  });
-
   // açılıştaki DNA sarmalı: her basamak bir öncekinden biraz gecikmeli döner
   const sarmal = $("sarmal");
   for (let i = 0; i < 14; i++) {

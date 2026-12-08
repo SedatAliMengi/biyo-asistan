@@ -69,6 +69,41 @@ function ara(sorgu, k) {
     .map((i) => paket.parcalar[i]);
 }
 
+// ---- ÖSYM çıkmış soruları (2015 ve sonrası): resmi cevap anahtarı uygulamanın içindedir
+const SINAV_ADI = { YGS: "YGS Fen Bilimleri", LYS: "LYS-2 Biyoloji", TYT: "TYT Fen Bilimleri", AYT: "AYT Fen Bilimleri" };
+
+// Sorgu adımının yazdığı "SINAV: 2019 AYT" ve "METIN: ..." satırlarını ayırır.
+function sinavEtiketi(sorgu) {
+  const s = /^\s*SINAV:\s*(\d{4})\s*(YGS|LYS|TYT|AYT)?/mi.exec(sorgu);
+  const m = /^\s*METIN:\s*(.+)$/mi.exec(sorgu);
+  const temiz = sorgu.split("\n").filter((x) => !/^\s*(SINAV|METIN):/i.test(x)).join(" ").trim();
+  return { temiz, yil: s ? Number(s[1]) : 0, sinav: s && s[2] ? s[2].toUpperCase() : "", metin: m ? m[1] : "" };
+}
+
+// O yılın (ve biliniyorsa o sınavın) soruları içinden, metni en çok örtüşen en fazla iki aday.
+function resmiAdaylar(etiket, soruMetni) {
+  if (!paket.osym || etiket.yil < 2015) return [];
+  const havuz = paket.osym.filter((q) => q.yil === etiket.yil && (!etiket.sinav || q.sinav === etiket.sinav));
+  if (!havuz.length) return [];
+  const belge = havuz.map((q) => new Set(sozcukler(q.soru + " " + Object.values(q.siklar).join(" "))));
+  const gecen = new Map();
+  for (const b of belge) for (const s of b) gecen.set(s, (gecen.get(s) || 0) + 1);
+  const aranan = new Set(sozcukler(soruMetni).filter((s) => !KALIP.has(s)));
+  return havuz.map((q, i) => {
+    let puan = 0;
+    for (const s of aranan) if (belge[i].has(s)) puan += Math.log(1 + havuz.length / gecen.get(s));
+    return { q, puan };
+  }).filter((x) => x.puan > 0).sort((a, b) => b.puan - a.puan).slice(0, 2).map((x) => x.q);
+}
+
+function resmiMetni(adaylar) {
+  if (!adaylar.length) return "";
+  const parca = adaylar.map((q, i) =>
+    `<aday no="${i + 1}" sinav="${q.yil} ${q.sinav}" soru_no="${q.no}" resmi_cevap="${q.dogru}">\n${q.soru}\n` +
+    Object.entries(q.siklar).map(([h, m]) => `${h}) ${m}`).join("\n") + "\n</aday>");
+  return "<resmi_cevaplar>\n" + parca.join("\n") + "\n</resmi_cevaplar>\n\n";
+}
+
 function yer(p) {
   const ad = paket.kitaplar[p.s].tam;
   const sayfa = p.p.filter(Boolean);
@@ -168,7 +203,7 @@ async function aramaSorgusu(soru, gecmis, gorsel) {
     sistem = paket.istem.arama;
   }
   const mesaj = await istemci.messages.create({
-    model: paket.model, max_tokens: 200, system: sistem, ...kisa,
+    model: paket.model, max_tokens: 400, system: sistem, ...kisa,
     messages: [{ role: "user", content: icerik }],
   });
   return yazi(mesaj) || soru;
@@ -199,14 +234,16 @@ async function sohbet({ question, image, history }, olay) {
     if (!istemci) { olay("hata", { mesaj: "Asistanın anahtarı tanımlı değil. Sedat'a haber verin." }); return; }
 
     const gorsel = image ? gorselBlogu(image) : null;
-    const sorgu = await aramaSorgusu(soru, gecmis, gorsel);
+    const etiket = sinavEtiketi(await aramaSorgusu(soru, gecmis, gorsel));
+    const sorgu = etiket.temiz;
     const konuDisi = sorgu.includes("KONU DIŞI");
+    const adaylar = konuDisi ? [] : resmiAdaylar(etiket, `${soru} ${etiket.metin} ${sorgu}`);
     const sorguMetni = `${soru} ${sorgu}`;
     let sonuclar = konuDisi ? [] : ara(sorguMetni, paket.top_k);
 
     // Cevabı yazar. bekleme=true iken cevabın başı tutulur: "bulunamadı" ile başlıyorsa ekrana hiç yazılmaz.
     const cevapla = async (kaynaklar, bekleme) => {
-      const metin = `${kaynakMetni(kaynaklar)}\n\nSoru: ${soru || "Görseldeki soruyu ya da konuyu açıkla."}`;
+      const metin = `${resmiMetni(adaylar)}${kaynakMetni(kaynaklar)}\n\nSoru: ${soru || "Görseldeki soruyu ya da konuyu açıkla."}`;
       let cevap = "", karar = bekleme ? null : "yaz";     // null: henüz belli değil, "yaz", "sus"
       const akis = istemci.messages.stream({
         model: paket.model, max_tokens: 2000, system: paket.istem.cevap, ...kisa,
@@ -245,7 +282,12 @@ async function sohbet({ question, image, history }, olay) {
     const cevap = sonuc.cevap;
     const kullanilan = [...new Set([...cevap.matchAll(/\[(\d+)\]/g)].map((m) => Number(m[1])))]
       .filter((n) => n > 0 && n <= sonuclar.length).sort((a, b) => a - b);
-    olay("bitti", { kaynakca: kaynakca(sonuclar, kullanilan) });
+    const liste = kaynakca(sonuclar, kullanilan);
+    const resmi = /\[R(\d)\]/.exec(cevap);
+    const q = resmi && adaylar[Number(resmi[1]) - 1];
+    if (q) liste.unshift({ kitap: `ÖSYM ${q.yil} ${SINAV_ADI[q.sinav] || q.sinav}, temel kitapçık soru ${q.no}`, yayin: "resmi cevap anahtarı",
+      baski: "", baslik: "", sayfa: "", gorsel: null });
+    olay("bitti", { kaynakca: liste });
   } catch (e) {
     console.error(e);
     olay("hata", { mesaj: hataMesaji(e) });

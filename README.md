@@ -14,6 +14,8 @@ I built it for my parents, so the interface, the prompts and most identifiers in
 - Accepts a photo of a question or a figure, taken with the camera or picked from the gallery.
 - Accepts voice input through Android's speech recognition.
 - Understands follow-up questions.
+- Recognises past university-entrance exam questions (2015 and later) from the exam label printed next to
+  them, and starts the answer with the official answer from the exam board's published key.
 
 The Android app is self-contained: the interface, the book text, the search index and the page images are
 inside the APK. The device only needs the internet to reach the Claude API for the answer.
@@ -35,9 +37,12 @@ question ──► Claude rewrites it as a keyword search query
 3. **On the device** (`android/motor/motor.js`): no embedding model. Claude first turns the question into a
    keyword query (fixing typos, adding synonyms), then BM25 runs locally. If the answer would be
    "not found in the sources", the search is repeated once with twice as many chunks.
-4. **Interface** (`web/`): plain HTML, CSS and JavaScript, shown in an Android `WebView`. The same files work
+4. **Past exam questions**: the query step also reports an exam label when it sees one ("2019 AYT").
+   The engine then looks the question up in a bundled set of official questions and answer keys and passes
+   the closest candidates to Claude, which uses the official answer only if the question really is the same.
+5. **Interface** (`web/`): plain HTML, CSS and JavaScript, shown in an Android `WebView`. The same files work
    in a browser against the development server (`scripts/server.py`, FastAPI with server-sent events).
-5. **Android shell** (`android/src`): one `Activity`, no Gradle and no AndroidX. It serves the bundled files
+6. **Android shell** (`android/src`): one `Activity`, no Gradle and no AndroidX. It serves the bundled files
    from a virtual HTTPS origin, opens the camera or gallery for the image button and Android speech
    recognition for the microphone button.
 
@@ -63,7 +68,7 @@ Claude API, about 0.2 cents per question); `soru-puan.mjs` scores the saved answ
 | `data/sources.yaml` | The list of books and the rules for including them |
 
 Not in the repository: the textbook PDFs and everything derived from them (`data/raw`, `data/processed`,
-`data/index`), the API key (`.env`), the signing key and the built APK.
+`data/index`), the exam questions (`data/osym`), the API key (`.env`), the signing key and the built APK.
 
 ## Setup
 
@@ -105,3 +110,16 @@ cannot be installed over the old one.
 - Answers depend on the OCR quality of the scanned books.
 - When the sources do not contain the answer, the model sometimes answers from general knowledge and says so;
   such answers carry no source line.
+
+## License
+
+Biyo-Asistan is source-available under the **PolyForm Noncommercial License 1.0.0** (see [LICENSE](LICENSE)).
+You are free to read, learn from, and use the code for personal and other noncommercial purposes.
+**Commercial use, including selling Biyo-Asistan or any version of it, is not allowed without my permission.**
+
+The textbooks and exam questions the app works with belong to their publishers and are not part of this
+repository or covered by this license.
+
+For commercial licensing, contact me through GitHub.
+
+Copyright (c) 2026 Sedat Ali Mengi

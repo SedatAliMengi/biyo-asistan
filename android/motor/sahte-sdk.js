@@ -6,8 +6,9 @@ export class RateLimitError extends APIError {}
 export default class Anthropic {
   constructor() {
     this.messages = {
-      create: async () => ({ content: [{ type: "text", text: "enzim inhibitör aktivite" }] }),
+      create: async () => ({ content: [{ type: "text", text: globalThis.SORGU || "enzim inhibitör aktivite" }] }),
       stream: (istek) => {
+        globalThis.SON_ISTEK = istek.messages.at(-1).content;
         globalThis.CAGRI.push((istek.messages.at(-1).content.match(/<kaynak no=/g) || []).length);
         const metin = globalThis.SENARYO.shift();
         let dinleyici = () => {};

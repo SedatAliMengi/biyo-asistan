@@ -62,7 +62,7 @@ public class MainActivity extends Activity {
                 return i;
             }
         });
-        kok.setBackgroundColor(Color.parseColor("#F6F4FC"));
+        kok.setBackgroundColor(Color.parseColor("#F3F9F5"));
 
         web = new WebView(this);
         WebSettings s = web.getSettings();
@@ -70,7 +70,7 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(true);     // seçilen fotoğrafın okunabilmesi için
-        web.setBackgroundColor(Color.parseColor("#F6F4FC"));
+        web.setBackgroundColor(Color.parseColor("#F3F9F5"));
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         web.setWebViewClient(new Istemci());
         web.setWebChromeClient(new Tarayici());

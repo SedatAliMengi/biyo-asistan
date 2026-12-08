@@ -5,8 +5,8 @@
         <item name="android:statusBarColor">@color/zemin</item>
         <item name="android:navigationBarColor">@color/zemin</item>
         <item name="android:windowLightStatusBar">true</item>
-        <item name="android:colorAccent">@color/mor</item>
+        <item name="android:colorAccent">@color/ana</item>
     </style>
-    <color name="zemin">#F6F4FC</color>
-    <color name="mor">#6C4DE6</color>
+    <color name="zemin">#F3F9F5</color>
+    <color name="ana">#15805A</color>
 </resources>

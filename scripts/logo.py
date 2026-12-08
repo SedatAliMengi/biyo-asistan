@@ -64,19 +64,19 @@ def sarmal() -> str:
     # öndeki iplik parçaları: kalın, parlak, altında yumuşak gölge
     for isaret, renk in ((1, "url(#onA)"), (-1, "url(#onB)")):
         for d in serit(isaret, True):
-            p.append(f'<path d="{d}" stroke="#1B1147" stroke-opacity="0.35" stroke-width="31"/>')
+            p.append(f'<path d="{d}" stroke="#06301F" stroke-opacity="0.35" stroke-width="31"/>')
             p.append(f'<path d="{d}" stroke="{renk}" stroke-width="25"/>')
     return (f'<g transform="translate(256 256) rotate({EGIM})" fill="none" stroke-linecap="round" stroke-linejoin="round">'
             + "".join(p) + "</g>")
 
 
 TANIMLAR = """<defs>
-  <linearGradient id="zemin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7B5CF0"/><stop offset="1" stop-color="#2A1B6B"/></linearGradient>
+  <linearGradient id="zemin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2FB97F"/><stop offset="1" stop-color="#0B4A36"/></linearGradient>
   <radialGradient id="isik" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.20"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient>
-  <linearGradient id="onA" gradientUnits="userSpaceOnUse" x1="-70" y1="0" x2="70" y2="0"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#DCD3FF"/></linearGradient>
-  <linearGradient id="onB" gradientUnits="userSpaceOnUse" x1="-70" y1="0" x2="70" y2="0"><stop offset="0" stop-color="#FF7FAE"/><stop offset="1" stop-color="#FFB3CC"/></linearGradient>
-  <linearGradient id="arkaA" gradientUnits="userSpaceOnUse" x1="-70" y1="0" x2="70" y2="0"><stop offset="0" stop-color="#A99BE8"/><stop offset="1" stop-color="#8C7DD6"/></linearGradient>
-  <linearGradient id="arkaB" gradientUnits="userSpaceOnUse" x1="-70" y1="0" x2="70" y2="0"><stop offset="0" stop-color="#C2578A"/><stop offset="1" stop-color="#A94A7C"/></linearGradient>
+  <linearGradient id="onA" gradientUnits="userSpaceOnUse" x1="-70" y1="0" x2="70" y2="0"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#DDF5E8"/></linearGradient>
+  <linearGradient id="onB" gradientUnits="userSpaceOnUse" x1="-70" y1="0" x2="70" y2="0"><stop offset="0" stop-color="#FFC857"/><stop offset="1" stop-color="#FFE39A"/></linearGradient>
+  <linearGradient id="arkaA" gradientUnits="userSpaceOnUse" x1="-70" y1="0" x2="70" y2="0"><stop offset="0" stop-color="#8FD3B3"/><stop offset="1" stop-color="#6FBF9B"/></linearGradient>
+  <linearGradient id="arkaB" gradientUnits="userSpaceOnUse" x1="-70" y1="0" x2="70" y2="0"><stop offset="0" stop-color="#C9952F"/><stop offset="1" stop-color="#B07F22"/></linearGradient>
 </defs>"""
 
 
@@ -121,7 +121,7 @@ def main() -> None:
     (res / "drawable").mkdir(exist_ok=True)
     (res / "drawable" / "ic_launcher_zemin.xml").write_text(
         '<?xml version="1.0" encoding="utf-8"?>\n<shape xmlns:android="http://schemas.android.com/apk/res/android">\n'
-        '    <gradient android:angle="315" android:startColor="#7B5CF0" android:endColor="#2A1B6B" />\n</shape>\n', encoding="utf-8")
+        '    <gradient android:angle="315" android:startColor="#2FB97F" android:endColor="#0B4A36" />\n</shape>\n', encoding="utf-8")
     (res / "mipmap-anydpi-v26").mkdir(exist_ok=True)
     (res / "mipmap-anydpi-v26" / "ic_launcher.xml").write_text(
         '<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
