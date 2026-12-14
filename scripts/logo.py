@@ -15,9 +15,9 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 EDGE = Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe")
 
-BOY, GENLIK, PERIYOT = 350.0, 62.0, 260.0      # sarmalın uzunluğu, yarı genişliği, bir tam dönüşün boyu
-EGIM = 14                                       # derece
-BAZLAR = [("#7FE3B4", "#FFD166"), ("#FFD166", "#7FE3B4"), ("#8FD0FF", "#FF9E8F"), ("#FF9E8F", "#8FD0FF")]
+BOY, GENLIK, PERIYOT = 356.0, 66.0, 236.0      # sarmalın uzunluğu, yarı genişliği, bir tam dönüşün boyu
+EGIM = 18                                       # derece
+ZEMIN = ("#123A6B", "#0A6B58")                  # koyu zemin: üstündeki parlak renkler öne çıkar
 
 
 def x_of(y: float, isaret: int) -> float:
@@ -46,61 +46,62 @@ def serit(isaret: int, on: bool) -> list[str]:
 
 def sarmal() -> str:
     p = []
-    # arkadaki iplik parçaları: daha ince ve koyu
-    for isaret, renk in ((1, "url(#arkaA)"), (-1, "url(#arkaB)")):
+    # arkadaki iplik parçaları: aynı renk, daha ince ve soluk
+    for isaret, renk in ((1, "url(#ipA)"), (-1, "url(#ipB)")):
         for d in serit(isaret, False):
-            p.append(f'<path d="{d}" stroke="{renk}" stroke-width="19"/>')
-    # baz çiftleri: iki ipliğin arasında, ortada birleşen iki renkli çubuk
-    n, i = 15, 0
+            p.append(f'<path d="{d}" stroke="{renk}" stroke-width="18" stroke-opacity="0.7"/>')
+    # baz çiftleri: bir iplikten ötekine renk geçişli çubuklar, uçlarında parlak boncuk
+    n = 13
     for k in range(n):
         y = -BOY / 2 + (k + 0.5) * BOY / n
-        ucu = abs(x_of(y, 1))
-        if ucu < 22:                      # ipliklerin kesiştiği yerde çubuk olmaz
+        ucu = x_of(y, 1)
+        if abs(ucu) < 26:                 # ipliklerin kesiştiği yerde çubuk olmaz
             continue
-        sol, sag = BAZLAR[i % len(BAZLAR)]
-        i += 1
-        p.append(f'<line x1="{-ucu:.2f}" y1="{y:.2f}" x2="0" y2="{y:.2f}" stroke="{sol}" stroke-width="10"/>')
-        p.append(f'<line x1="0" y1="{y:.2f}" x2="{ucu:.2f}" y2="{y:.2f}" stroke="{sag}" stroke-width="10"/>')
-    # öndeki iplik parçaları: kalın, parlak, altında yumuşak gölge
-    for isaret, renk in ((1, "url(#onA)"), (-1, "url(#onB)")):
+        renk = "url(#bazAB)" if ucu > 0 else "url(#bazBA)"
+        p.append(f'<line x1="{-abs(ucu):.2f}" y1="{y:.2f}" x2="{abs(ucu):.2f}" y2="{y:.2f}" stroke="{renk}" stroke-width="9"/>')
+    # öndeki iplik parçaları: ışıltı, gövde ve üstünde ince parlaklık çizgisi
+    for isaret, renk in ((1, "url(#ipA)"), (-1, "url(#ipB)")):
         for d in serit(isaret, True):
-            p.append(f'<path d="{d}" stroke="#06301F" stroke-opacity="0.35" stroke-width="31"/>')
+            p.append(f'<path d="{d}" stroke="{renk}" stroke-width="30" stroke-opacity="0.55" filter="url(#isilti)"/>')
+            p.append(f'<path d="{d}" stroke="#04182B" stroke-opacity="0.35" stroke-width="31"/>')
             p.append(f'<path d="{d}" stroke="{renk}" stroke-width="25"/>')
+            p.append(f'<path d="{d}" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="5" transform="translate(-6 -2)"/>')
     return (f'<g transform="translate(256 256) rotate({EGIM})" fill="none" stroke-linecap="round" stroke-linejoin="round">'
             + "".join(p) + "</g>")
 
 
-TANIMLAR = """<defs>
-  <linearGradient id="zemin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2FB97F"/><stop offset="1" stop-color="#0B4A36"/></linearGradient>
-  <radialGradient id="isik" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.20"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient>
-  <linearGradient id="onA" gradientUnits="userSpaceOnUse" x1="-70" y1="0" x2="70" y2="0"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#DDF5E8"/></linearGradient>
-  <linearGradient id="onB" gradientUnits="userSpaceOnUse" x1="-70" y1="0" x2="70" y2="0"><stop offset="0" stop-color="#FFC857"/><stop offset="1" stop-color="#FFE39A"/></linearGradient>
-  <linearGradient id="arkaA" gradientUnits="userSpaceOnUse" x1="-70" y1="0" x2="70" y2="0"><stop offset="0" stop-color="#8FD3B3"/><stop offset="1" stop-color="#6FBF9B"/></linearGradient>
-  <linearGradient id="arkaB" gradientUnits="userSpaceOnUse" x1="-70" y1="0" x2="70" y2="0"><stop offset="0" stop-color="#C9952F"/><stop offset="1" stop-color="#B07F22"/></linearGradient>
+U = BOY / 2
+TANIMLAR = f"""<defs>
+  <linearGradient id="zemin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{ZEMIN[0]}"/><stop offset="1" stop-color="{ZEMIN[1]}"/></linearGradient>
+  <radialGradient id="isik" cx="0.5" cy="0.47" r="0.5"><stop offset="0" stop-color="#3DF5B0" stop-opacity="0.38"/><stop offset="1" stop-color="#3DF5B0" stop-opacity="0"/></radialGradient>
+  <linearGradient id="ipA" gradientUnits="userSpaceOnUse" x1="0" y1="{-U}" x2="0" y2="{U}"><stop offset="0" stop-color="#F6FF6B"/><stop offset="0.5" stop-color="#5CF28B"/><stop offset="1" stop-color="#12D6B0"/></linearGradient>
+  <linearGradient id="ipB" gradientUnits="userSpaceOnUse" x1="0" y1="{-U}" x2="0" y2="{U}"><stop offset="0" stop-color="#FF8BD0"/><stop offset="0.5" stop-color="#9B8CFF"/><stop offset="1" stop-color="#4CC9FF"/></linearGradient>
+  <linearGradient id="bazAB" gradientUnits="userSpaceOnUse" x1="{-GENLIK}" y1="0" x2="{GENLIK}" y2="0"><stop offset="0" stop-color="#B9A6FF"/><stop offset="1" stop-color="#C8FF8A"/></linearGradient>
+  <linearGradient id="bazBA" gradientUnits="userSpaceOnUse" x1="{-GENLIK}" y1="0" x2="{GENLIK}" y2="0"><stop offset="0" stop-color="#C8FF8A"/><stop offset="1" stop-color="#B9A6FF"/></linearGradient>
+  <filter id="isilti" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="11"/></filter>
 </defs>"""
 
 
 def svg(zemin: str) -> str:
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">{TANIMLAR}'
-            f'{zemin}<circle cx="256" cy="256" r="215" fill="url(#isik)"/>{sarmal()}</svg>')
+            f'{zemin}<rect width="512" height="512" rx="112" fill="url(#isik)"/>{sarmal()}</svg>')
 
 
 TAM = svg('<rect width="512" height="512" rx="112" fill="url(#zemin)"/>')        # köşeleri yuvarlak tam simge
 KARE = svg('<rect width="512" height="512" fill="url(#zemin)"/>')                # tam kare (maskelenebilir)
 # Android uyarlanır simgesinin ön katmanı: saydam zemin; sarmal ortadaki güvenli alana sığacak kadar küçültülür
-ON = svg("").replace('<circle cx="256" cy="256" r="215" fill="url(#isik)"/>', "").replace(
-    'translate(256 256)', 'translate(256 256) scale(0.82)')
+ON = svg("").replace('translate(256 256)', 'translate(256 256) scale(0.8)')
 
 
 def ciz(metin: str, boyut: int, hedef: Path) -> None:
-    """SVG'yi Edge ile 4 kat büyük çizer, sonra küçültür (kenarlar pürüzsüz olur)."""
+    """SVG'yi Edge ile birkaç kat büyük çizer, sonra küçültür (kenarlar pürüzsüz olur)."""
     kat = 4 if boyut <= 256 else 2
     with tempfile.TemporaryDirectory() as gecici:
         sayfa = Path(gecici) / "s.html"
         resim = Path(gecici) / "s.png"
         px = boyut * kat
-        sayfa.write_text(f'<body style="margin:0;background:transparent">{metin.replace("width=\"512\" height=\"512\"", f"width=\"{px}\" height=\"{px}\"", 1)}</body>',
-                         encoding="utf-8")
+        govde = metin.replace('width="512" height="512"', f'width="{px}" height="{px}"', 1)
+        sayfa.write_text(f'<body style="margin:0;background:transparent">{govde}</body>', encoding="utf-8")
         subprocess.run([str(EDGE), "--headless=new", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1",
                         "--default-background-color=00000000", f"--window-size={px},{px}",
                         f"--screenshot={resim}", sayfa.as_uri()], check=True, capture_output=True, timeout=120)
@@ -121,7 +122,8 @@ def main() -> None:
     (res / "drawable").mkdir(exist_ok=True)
     (res / "drawable" / "ic_launcher_zemin.xml").write_text(
         '<?xml version="1.0" encoding="utf-8"?>\n<shape xmlns:android="http://schemas.android.com/apk/res/android">\n'
-        '    <gradient android:angle="315" android:startColor="#2FB97F" android:endColor="#0B4A36" />\n</shape>\n', encoding="utf-8")
+        f'    <gradient android:angle="315" android:startColor="{ZEMIN[0]}" android:endColor="{ZEMIN[1]}" />\n</shape>\n',
+        encoding="utf-8")
     (res / "mipmap-anydpi-v26").mkdir(exist_ok=True)
     (res / "mipmap-anydpi-v26" / "ic_launcher.xml").write_text(
         '<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'

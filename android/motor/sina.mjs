@@ -47,4 +47,17 @@ await dene("2015 öncesi etiket -> resmi cevap aranmaz", ["İnhibitörler enzimi
 globalThis.SORGU = "enzim inhibitör aktivite";
 await dene("etiket yok -> resmi cevap aranmaz", ["İnhibitörler enzimi durdurur [1]."],
   (d) => !globalThis.SON_ISTEK.includes("<resmi_cevaplar>"));
+
+// ---- "seni kim yaptı": Claude'a gitmeden sabit cevap
+for (const s of ["Seni kim yaptı?", "seni kim geliştirdi", "SENİ KİM PROGRAMLADI", "yapımcın kim?", "Bu uygulamayı kim yaptı", "who made you"]) {
+  globalThis.SENARYO = []; globalThis.CAGRI = [];
+  let yazi = "";
+  await window.BiyoMotor.sohbet({ question: s, history: [] }, (o, v) => { if (o === "metin") yazi += v.t; });
+  const tamam = yazi === "Beni yapan ustam Sedat kendisi efsane bir yazılımcıdır :)" && globalThis.CAGRI.length === 0;
+  if (!tamam) hata++;
+  console.log(tamam ? "GEÇTİ " : "KALDI ", "kim yaptı:", s);
+}
+globalThis.SORGU = "enzim inhibitör aktivite";
+await dene("biyoloji sorusu 'kim yaptı' sayılmaz (ör. 'aşıyı kim buldu' değil, normal soru)", ["İnhibitörler enzimi durdurur [1]."],
+  (d) => d.cagri.length === 1 && d.yazi.startsWith("İnhibitörler"));
 process.exit(hata ? 1 : 0);

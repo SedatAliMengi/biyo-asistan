@@ -62,7 +62,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* ---- açılış */
 .karsilama { padding-top: 16vh; text-align: center; }
-.karsilama h2 { font-family: var(--baslik); font-weight: 600; font-size: 1.9rem; line-height: 1.2; margin: 14px 0 8px; color: #0E4A36; }
+.karsilama h2 { font-family: var(--baslik); font-weight: 600; font-size: 1.7rem; line-height: 1.25; margin: 14px auto 8px; max-width: 26rem; color: #0E4A36; }
 
 /* dönen DNA sarmalı: sayfadaki tek hareketli öğe */
 .sarmal { display: flex; justify-content: center; align-items: center; gap: 9px; height: 96px; }
@@ -246,7 +246,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .hap.kucuk { min-height: 36px; padding: 0 12px; font-size: 0.85rem; }
   .akis { padding: 6px 12px 10px; }
   .karsilama { padding-top: 14vh; }
-  .karsilama h2 { font-size: 1.4rem; margin: 6px 0 6px; }
+  .karsilama h2 { font-size: 1.3rem; margin: 6px auto 6px; max-width: 19rem; }
     .sarmal { height: 70px; transform: scale(0.72); }
   .soru { margin: 14px 0 10px auto; padding: 10px 15px; }
   .cevap { padding: 14px 16px 4px; font-size: 1rem; line-height: 1.55; }

@@ -177,6 +177,21 @@ function hataMesaji(e) {
   return "Cevap alınamadı. Tekrar deneyin; sürerse Sedat'a haber verin.";
 }
 
+// "Seni kim yaptı?" türü sorular Claude'a gitmeden burada cevaplanır.
+const USTA = "Beni yapan ustam Sedat kendisi efsane bir yazılımcıdır :)";
+const KIM_YAPTI = [
+  /\b(seni|sizi|bunu|bu (uygulamayi|robotu|asistani|programi)) kim(ler)? (yapti|yaratti|gelistirdi|yazdi|tasarladi|uretti|programladi|kodladi|olusturdu|egitti)/,
+  /\bkim(ler)? (yapti|yaratti|gelistirdi|yazdi|tasarladi|uretti|programladi|kodladi|olusturdu) (seni|sizi|bunu|bu (uygulamayi|robotu|asistani|programi))/,
+  /\b(yapimcin|yaraticin|gelistiricin|sahibin|ustan|yapanin|programcin|yazilimcin) kim/,
+  /\bkimin eserisin/,
+  /\bkim tarafindan (yapildin|gelistirildin|yaratildin|tasarlandin|programlandin|yazildin)/,
+  /\bwho (made|created|built|developed|programmed) you/,
+];
+function kimYaptiMi(soru) {
+  const duz = soru.replace(/I/g, "ı").replace(/İ/g, "i").toLowerCase().replace(/[çğıöşüâîû]/g, (h) => KATLA[h]).replace(/\s+/g, " ");
+  return KIM_YAPTI.some((r) => r.test(duz));
+}
+
 const YOK = "Bu bilgi kaynaklarda bulunamadı";   // scripts/ask.py içindeki 3. kuralla aynı cümle
 const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
 async function yavasYaz(metin, olay) {
@@ -214,6 +229,12 @@ async function sohbet({ question, image, history }, olay) {
     await hazir;
     const soru = (question || "").trim();
     const gecmis = history || [];
+
+    if (!image && kimYaptiMi(soru)) {
+      await yavasYaz(USTA, olay);
+      olay("bitti", { kaynakca: [] });
+      return;
+    }
 
     if (ayar.deneme) {
       if (!soru) {

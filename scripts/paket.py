@@ -28,6 +28,8 @@ WEB = ROOT / "web"
 SEARCH_QUERY = """Kullanıcının biyoloji sorusunu, ders kitaplarında anahtar kelimeyle aranacak Türkçe bir arama sorgusuna çevir.
 - Yazım hatalarını düzelt; soru başka dildeyse Türkçeye çevir.
 - Soru önceki konuşmaya dayanıyorsa (bu, o, peki...) konuyu açıkça yazarak tek başına anlaşılır yap.
+- Kullanıcı soru yerine yalnızca bir konu adı ya da "bul", "anlat", "bilgi ver" gibi bir istek yazmış olabilir;
+  o zaman o konunun arama sorgusunu yaz.
 - Sonuna konunun ders kitabında geçebilecek 2-4 eş anlamlı ya da yakın terimini ekle.
 Sadece sorguyu tek satır olarak yaz, başka hiçbir şey yazma. Soru biyolojiyle ilgili değilse soruyu aynen yaz."""
 
@@ -43,7 +45,7 @@ Etiket yoksa bu satırları yazma."""
 
 # data/osym/sorular.json varsa cevap istemine eklenen kural
 EXAM_RULE = """
-9. <resmi_cevaplar> verilmişse bunlar ÖSYM'nin kendi yayımladığı çıkmış sorular ve resmi cevap anahtarlarıdır.
+12. <resmi_cevaplar> verilmişse bunlar ÖSYM'nin kendi yayımladığı çıkmış sorular ve resmi cevap anahtarlarıdır.
    Kullanıcının sorusu adaylardan biriyle AYNI soruysa (kökü ve şıkları örtüşüyorsa) cevabına tam olarak şu cümleyle başla:
    "ÖSYM'nin resmi cevap anahtarına göre doğru cevap: X. [R1]" (X o adayın resmi_cevap değeri, R'den sonraki sayı adayın numarası).
    Sonra o şıkkın neden doğru olduğunu yine yalnızca <kaynaklar> ile açıkla; kaynaklar yetmiyorsa bunu söyle, ama resmi cevabı
