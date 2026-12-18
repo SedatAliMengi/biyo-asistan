@@ -157,6 +157,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .kaynakca li + li { border-top: 1px solid #CFE6D8; }
 .kaynakca li span { flex: 1; }
 .kaynakca .hap { flex: 0 0 auto; }
+.kaynakca a.hap { text-decoration: none; display: inline-flex; align-items: center; }
+.kaynakca li span { overflow-wrap: anywhere; }
 
 .hata {
   margin-top: 10px;

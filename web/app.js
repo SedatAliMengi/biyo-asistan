@@ -65,6 +65,12 @@
         d.type = "button";
         d.dataset.gorsel = k.gorsel;
         li.append(d);
+      } else if (k.baglanti && /^https?:\/\//.test(k.baglanti)) {
+        // internet kaynağı ya da ÖSYM kitapçığı: tarayıcıda açılır
+        const a = el("a", "hap kucuk", k.dugme || "Aç");
+        a.href = k.baglanti;
+        a.rel = "noopener noreferrer";
+        li.append(a);
       }
       liste.append(li);
     }
@@ -216,7 +222,9 @@
 
     // sunucudan ya da uygulamanın içindeki motordan gelen olaylar
     const isle = (olay, veri) => {
-      if (olay === "metin") {
+      if (olay === "durum") {
+        if (!metin) cevap.textContent = veri.t;          // "internette arıyorum…" gibi ara bilgi; cevap gelince silinir
+      } else if (olay === "metin") {
         metin += veri.t;
         cevap.innerHTML = bicimle(metin);
       } else if (olay === "bitti") {

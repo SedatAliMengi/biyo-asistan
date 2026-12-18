@@ -18,7 +18,7 @@ function sozcukler(metin) {
   return cikti;
 }
 
-let paket, ayar, istemci, dizin, sayfaSirasi;
+let paket, ayar, istemci, dizin, sayfaSirasi, osymDizin;
 
 async function yukle() {
   [paket, ayar] = await Promise.all([
@@ -43,6 +43,13 @@ async function yukle() {
   });
   dizin = { gonderi, uzunluk, ortalama: toplam / paket.parcalar.length };
   sayfaSirasi = new Map(paket.sayfalar.map((s, i) => [s[0], i]));
+  // ÖSYM soruları (etiketsiz eşleştirme için): her sorunun kök sözcükleri, kök + şık sözcükleri, sözcüğün kaç kökte geçtiği
+  const temizle = (m) => new Set(sozcukler(m).filter((x) => !KALIP.has(x)));
+  const kok = (paket.osym || []).map((q) => temizle(q.soru));
+  const tam = (paket.osym || []).map((q) => temizle(q.soru + " " + Object.values(q.siklar).join(" ")));
+  const gecen = new Map();
+  for (const k of kok) for (const x of k) gecen.set(x, (gecen.get(x) || 0) + 1);
+  osymDizin = { kok, tam, gecen };
   if (!ayar.deneme && ayar.anahtar) {
     istemci = new Anthropic({ apiKey: ayar.anahtar, dangerouslyAllowBrowser: true, maxRetries: 1 });
   }
@@ -52,7 +59,7 @@ const hazir = yukle();
 // Şıklı soruların kalıp sözcükleri ("Yalnız I", "I ve II", "aşağıdakilerden hangisi") konu hakkında bir şey söylemez; aranmaz.
 const KALIP = new Set("ii iii iv yalni hangi asagi sik".split(" "));
 
-function ara(sorgu, k) {
+function sirala(sorgu, k) {
   const N = paket.parcalar.length;
   const puan = new Float32Array(N);
   for (const s of sozcukler(sorgu)) {
@@ -65,24 +72,67 @@ function ara(sorgu, k) {
       puan[i] += idf * tf * (K1 + 1) / (tf + K1 * (1 - B + B * dizin.uzunluk[i] / dizin.ortalama));
     }
   }
-  return Array.from(puan.keys()).filter((i) => puan[i] > 0).sort((a, b) => puan[b] - puan[a]).slice(0, k)
-    .map((i) => paket.parcalar[i]);
+  return Array.from(puan.keys()).filter((i) => puan[i] > 0).sort((a, b) => puan[b] - puan[a]).slice(0, k);
+}
+const ara = (sorgu, k) => sirala(sorgu, k).map((i) => paket.parcalar[i]);
+
+// Çok konulu sorular (I, II, III öncülleri gibi): ana sorgunun yanında her alt konu ayrı aranır.
+// k parçanın yaklaşık %60'ı ana sorgudan, kalanı alt sorgulardan sırayla gelir; alt sorgu yoksa ara() ile aynıdır.
+function araCok(ana, altlar, k) {
+  const r0 = sirala(ana, k);
+  const listeler = (altlar || []).map((a) => sirala(a, k)).filter((l) => l.length);
+  if (!listeler.length) return r0.map((i) => paket.parcalar[i]);
+  const secilen = [], var_ = new Set();
+  const ekle = (i) => { if (i !== undefined && !var_.has(i) && secilen.length < k) { var_.add(i); secilen.push(i); } };
+  for (const i of r0.slice(0, Math.ceil(k * 0.6))) ekle(i);
+  for (let sira = 0; secilen.length < k && sira < k; sira++) for (const l of listeler) ekle(l[sira]);
+  for (const i of r0) ekle(i);
+  return secilen.map((i) => paket.parcalar[i]);
 }
 
 // ---- ÖSYM çıkmış soruları (2015 ve sonrası): resmi cevap anahtarı uygulamanın içindedir
 const SINAV_ADI = { YGS: "YGS Fen Bilimleri", LYS: "LYS-2 Biyoloji", TYT: "TYT Fen Bilimleri", AYT: "AYT Fen Bilimleri" };
 
-// Sorgu adımının yazdığı "SINAV: 2019 AYT" ve "METIN: ..." satırlarını ayırır.
+// Sorgu adımının yazdığı "ALT: ...", "SINAV: 2019 AYT" ve "METIN: ..." satırlarını ayırır.
 function sinavEtiketi(sorgu) {
   const s = /^\s*SINAV:\s*(\d{4})\s*(YGS|LYS|TYT|AYT)?/mi.exec(sorgu);
   const m = /^\s*METIN:\s*(.+)$/mi.exec(sorgu);
-  const temiz = sorgu.split("\n").filter((x) => !/^\s*(SINAV|METIN):/i.test(x)).join(" ").trim();
-  return { temiz, yil: s ? Number(s[1]) : 0, sinav: s && s[2] ? s[2].toUpperCase() : "", metin: m ? m[1] : "" };
+  const satir = sorgu.split("\n").map((x) => x.trim()).filter(Boolean);
+  const al = (ad) => satir.filter((x) => new RegExp(`^${ad}:`, "i").test(x)).map((x) => x.replace(/^\w+:\s*/, "")).filter(Boolean);
+  const alt = al("ALT").slice(0, 3);
+  // SORGU satırı varsa yalnızca o okunur (model araya açıklama yazsa da aramaya karışmaz); yoksa etiketsiz satırlar
+  const ana = al("SORGU");
+  const temiz = (ana.length ? ana.slice(0, 1) : satir.filter((x) => !/^(SINAV|METIN|ALT):/i.test(x)).slice(0, 2)).join(" ").trim();
+  return { temiz, alt, yil: s ? Number(s[1]) : 0, sinav: s && s[2] ? s[2].toUpperCase() : "", metin: m ? m[1] : "" };
+}
+
+// Etiket yoksa: bütün yıllar içinde kullanıcının metniyle iki yönlü örtüşen tek soru (varsa).
+//   a: adayın kökünün ne kadarı kullanıcının metninde geçiyor;  b: kullanıcının metninin ne kadarı adayda (kök + şıklar) geçiyor
+function etiketsizAday(aranan) {
+  const N = paket.osym.length;
+  const agirlik = (x) => Math.log(1 + N / (osymDizin.gecen.get(x) || 0.5));
+  let tumSorgu = 0;
+  for (const x of aranan) tumSorgu += agirlik(x);
+  let iyi = null;
+  osymDizin.kok.forEach((kok, i) => {
+    let ortak = 0, tum = 0, adet = 0;
+    for (const x of kok) { const w = agirlik(x); tum += w; if (aranan.has(x)) { ortak += w; adet++; } }
+    if (adet < 3) return;
+    let sorguOrtak = 0;
+    for (const x of aranan) if (osymDizin.tam[i].has(x)) sorguOrtak += agirlik(x);
+    const a = ortak / tum, b = sorguOrtak / tumSorgu;
+    const uygun = (adet >= 5 && a >= 0.6 && b >= 0.5) || (a >= 0.9 && b >= 0.6) || (adet >= 12 && a >= 0.35 && b >= 0.7);
+    if (globalThis.AYIKLA && a * b > 0.2) console.log("   ", paket.osym[i].yil, paket.osym[i].sinav, paket.osym[i].no, "a", a.toFixed(2), "b", b.toFixed(2), "adet", adet, uygun);
+    if (uygun && (!iyi || a * b > iyi.puan)) iyi = { q: paket.osym[i], puan: a * b };
+  });
+  return iyi ? [iyi.q] : [];
 }
 
 // O yılın (ve biliniyorsa o sınavın) soruları içinden, metni en çok örtüşen en fazla iki aday.
 function resmiAdaylar(etiket, soruMetni) {
-  if (!paket.osym || etiket.yil < 2015) return [];
+  if (!paket.osym || !paket.osym.length) return [];
+  if (!etiket.yil) return etiketsizAday(new Set(sozcukler(soruMetni).filter((s) => !KALIP.has(s))));
+  if (etiket.yil < 2015) return [];
   const havuz = paket.osym.filter((q) => q.yil === etiket.yil && (!etiket.sinav || q.sinav === etiket.sinav));
   if (!havuz.length) return [];
   const belge = havuz.map((q) => new Set(sozcukler(q.soru + " " + Object.values(q.siklar).join(" "))));
@@ -193,6 +243,20 @@ function kimYaptiMi(soru) {
 }
 
 const YOK = "Bu bilgi kaynaklarda bulunamadı";   // scripts/ask.py içindeki 3. kuralla aynı cümle
+const EKSIK = "EKSİK";                           // 12. kural: bir öncül ya da şık kaynaklarda yok
+const ISARET = [YOK, EKSIK];
+const ZORLA_NOTU = "\n\nNot: Kaynaklar bazı öncüller için yetersiz olsa da elindeki bilgiyle en olası şıkkı seç ve hangi " +
+  "öncülün kaynaklarda bulunmadığını açıkça belirt. EKSİK yazma.";
+const TEKRAR_NOTU = "\n\nNot: Bu kez iki kat daha çok kaynak var. Dikkatle oku: aranan bilgi başka sözcüklerle, " +
+  "bir örnekte, tabloda ya da şekil açıklamasında geçiyor olabilir.";
+// internet yedeği açıkken: bu kaynaklarda da yoksa yarım cevap yerine "bulunamadı" denir, ardından internette aranır
+const TEKRAR_WEB = " Asıl sorulan bilgi bu kaynaklarda da yoksa yan bilgilerle yarım bir cevap yazma ve tahmin etme; yalnızca " +
+  "\"Bu bilgi kaynaklarda bulunamadı.\" (ya da 12. kuraldaki durumda EKSİK) yaz.";
+// "internetten bak", "google'da ara" gibi açık istekler
+function internetIstendi(soru) {
+  const duz = soru.replace(/I/g, "ı").replace(/İ/g, "i").toLowerCase().replace(/[çğıöşüâîû]/g, (h) => KATLA[h]);
+  return /\binternet|\bgoogle|\bweb\b|\bwebde|\bnette\b|\bnetten\b/.test(duz);
+}
 const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
 async function yavasYaz(metin, olay) {
   for (const parca of metin.match(/\S+\s*/g) || []) { await bekle(20); olay("metin", { t: parca }); }
@@ -206,6 +270,10 @@ function gorselBlogu(veriAdresi) {
 
 const yazi = (mesaj) => mesaj.content.filter((b) => b.type === "text").map((b) => b.text).join("").trim();
 const kisa = { thinking: { type: "disabled" }, output_config: { effort: "low" } };
+// Şıklı ve hesaplı sorularda model cevaptan önce düşünür (olasılık, kromozom sayısı gibi hesaplarda hata azalır)
+const dusunerek = { thinking: { type: "adaptive" }, output_config: { effort: "medium" } };
+const soruMu = (soru, etiket, gorsel) => !!etiket.metin || !!gorsel || /(^|\s)[A-E]\)\s/.test(soru) || /(^|\s)I{1,3}\.\s/.test(soru) ||
+  /olasılı|kaçtır|kaç tane|kaç çeşit|kaç farklı|hesapla|çaprazla/i.test(soru);
 
 async function aramaSorgusu(soru, gecmis, gorsel) {
   let icerik, sistem;
@@ -218,7 +286,7 @@ async function aramaSorgusu(soru, gecmis, gorsel) {
     sistem = paket.istem.arama;
   }
   const mesaj = await istemci.messages.create({
-    model: paket.model, max_tokens: 400, system: sistem, ...kisa,
+    model: paket.model, max_tokens: 300, system: sistem, ...kisa,
     messages: [{ role: "user", content: icerik }],
   });
   return yazi(mesaj) || soru;
@@ -258,44 +326,105 @@ async function sohbet({ question, image, history }, olay) {
     const etiket = sinavEtiketi(await aramaSorgusu(soru, gecmis, gorsel));
     const sorgu = etiket.temiz;
     const konuDisi = sorgu.includes("KONU DIŞI");
-    const adaylar = konuDisi ? [] : resmiAdaylar(etiket, `${soru} ${etiket.metin} ${sorgu}`);
+    // etiketsiz eşleştirmede Claude'un eklediği arama sözcükleri karışmasın: yalnızca kullanıcının metni ve sorunun kökü
+    const adaylar = konuDisi ? [] : resmiAdaylar(etiket, etiket.yil ? `${soru} ${etiket.metin} ${sorgu}` : `${soru} ${etiket.metin}`);
     const sorguMetni = `${soru} ${sorgu}`;
-    let sonuclar = konuDisi ? [] : ara(sorguMetni, paket.top_k);
+    let sonuclar = konuDisi ? [] : araCok(sorguMetni, etiket.alt, paket.top_k);
+    // Kullanıcı çıkmış soru dedi (etiket var) ama uygulamadaki resmi kayıtlarda karşılığı yok
+    const etiketNotu = etiket.yil && !konuDisi
+      ? `\n<sinav_etiketi>${etiket.yil} ${etiket.sinav}</sinav_etiketi>` : "";
+    const soruSatiri = `\n\nSoru: ${soru || "Görseldeki soruyu ya da konuyu açıkla."}`;
+    const webAcik = !!paket.web && !konuDisi;
+    const cozum = !konuDisi && soruMu(soru, etiket, gorsel);
+    const ayar2 = cozum ? { ...dusunerek, max_tokens: 5000 } : { ...kisa, max_tokens: 2000 };
+    if (cozum) olay("durum", { t: "Soruyu çözüyorum…" });
 
     // Cevabı yazar. bekleme=true iken cevabın başı tutulur: "bulunamadı" ile başlıyorsa ekrana hiç yazılmaz.
-    const cevapla = async (kaynaklar, bekleme) => {
-      const metin = `${resmiMetni(adaylar)}${kaynakMetni(kaynaklar)}\n\nSoru: ${soru || "Görseldeki soruyu ya da konuyu açıkla."}`;
+    const cevapla = async (kaynaklar, bekleme, not = "") => {
+      const metin = `${resmiMetni(adaylar)}${kaynakMetni(kaynaklar)}${etiketNotu}${not}${soruSatiri}`;
       let cevap = "", karar = bekleme ? null : "yaz";     // null: henüz belli değil, "yaz", "sus"
       const akis = istemci.messages.stream({
-        model: paket.model, max_tokens: 2000, system: paket.istem.cevap, ...kisa,
+        model: paket.model, system: paket.istem.cevap, ...ayar2,
         messages: [...gecmis, { role: "user", content: gorsel ? [gorsel, { type: "text", text: metin }] : metin }],
       });
       akis.on("text", (t) => {
         cevap += t;
         if (karar === "yaz") { olay("metin", { t }); return; }
         if (karar === "sus") return;
-        const bas = cevap.trimStart();
-        if (bas.startsWith(YOK)) karar = "sus";
-        else if (bas.length >= YOK.length || !YOK.startsWith(bas)) { karar = "yaz"; olay("metin", { t: cevap }); }
+        const bas = cevap.replace(/^[\s*_#>"“]+/, "");      // model cümleyi **kalın** ya da tırnak içinde yazabilir
+        if (ISARET.some((x) => bas.startsWith(x))) karar = "sus";
+        else if (!ISARET.some((x) => x.startsWith(bas))) { karar = "yaz"; olay("metin", { t: cevap }); }
       });
       const son = await akis.finalMessage();
       return { cevap, red: son.stop_reason === "refusal", bulunamadi: karar === "sus", yazildi: karar === "yaz" };
     };
 
-    let sonuc = await cevapla(sonuclar, !konuDisi);
-    if (sonuc.bulunamadi) {
-      // ilk aramada bulunamadı: iki kat geniş aramayla bir kez daha dene
-      const genis = ara(sorguMetni, paket.top_k * 2);
-      if (genis.length > sonuclar.length) {
-        console.info("Biyo: ilk aramada bulunamadı, geniş arama deneniyor");
-        sonuclar = genis;
-        sonuc = await cevapla(sonuclar, false);
-      } else {
-        olay("metin", { t: sonuc.cevap });
+    // Kitaplarda bulunamayınca (ya da kullanıcı internetten istediğinde) Claude'un web aramasıyla cevaplar.
+    // Aramadan önce yazılan metin ekrana verilmez; arama hiç yapılmadıysa metin en sonda yazılır.
+    const webCevapla = async (kaynaklar) => {
+      const metin = `${resmiMetni(adaylar)}${kaynakMetni(kaynaklar)}${etiketNotu}${soruSatiri}`;
+      const mesajlar = [...gecmis, { role: "user", content: gorsel ? [gorsel, { type: "text", text: metin }] : metin }];
+      const alinti = new Map(), bulunan = [];
+      let cevap = "", tutulan = "", arandi = false, son;
+      for (let tur = 0; tur < 3; tur++) {
+        const akis = istemci.messages.stream({
+          model: paket.model, system: paket.istem.web, ...ayar2, max_tokens: cozum ? 6000 : 2500, messages: mesajlar,
+          tools: [{ type: "web_search_20250305", name: "web_search", max_uses: paket.web.max,
+            user_location: { type: "approximate", country: "TR", timezone: "Europe/Istanbul" } }],
+        });
+        akis.on("streamEvent", (e) => {
+          if (e.type === "content_block_start" && e.content_block.type === "web_search_tool_result") { arandi = true; tutulan = ""; }
+        });
+        akis.on("text", (t) => { if (arandi) { cevap += t; olay("metin", { t }); } else tutulan += t; });
+        son = await akis.finalMessage();
+        for (const b of son.content) {
+          if (b.type === "text") {
+            for (const c of b.citations || []) if (c.url && !alinti.has(c.url)) alinti.set(c.url, c.title || "");
+          } else if (b.type === "web_search_tool_result" && Array.isArray(b.content)) {
+            for (const r of b.content) if (r.url) bulunan.push([r.url, r.title || ""]);
+          }
+        }
+        if (son.stop_reason !== "pause_turn") break;
+        mesajlar.push({ role: "assistant", content: son.content });
       }
-    } else if (!sonuc.yazildi && !sonuc.red) {
-      olay("metin", { t: sonuc.cevap });                  // çok kısa cevap: karar verilemeden bitti
+      if (!arandi && tutulan) { cevap = tutulan; olay("metin", { t: tutulan }); }
+      if (!alinti.size) for (const [u, t] of bulunan.slice(0, 3)) if (!alinti.has(u)) alinti.set(u, t);
+      return { cevap, red: son.stop_reason === "refusal", web: [...alinti].slice(0, 6), kaynaklar };
+    };
+    const yazdir = (s) => { if (!s.yazildi && !s.red) olay("metin", { t: s.cevap }); };
+
+    let sonuc, web = null;
+    // doğrudan internete gidilen durumlar: kullanıcı açıkça istedi, ya da çıkmış soru dedi ama resmi kayıtlarda karşılığı yok
+    if (webAcik && (internetIstendi(soru) || (etiket.yil && !adaylar.length))) {
+      olay("durum", { t: "İnternette arıyorum…" });
+      try { web = await webCevapla(sonuclar); } catch (e) { console.warn("Biyo: web araması yapılamadı", e); }
     }
+    if (!web) {
+      sonuc = await cevapla(sonuclar, !konuDisi);
+      if (sonuc.bulunamadi) {
+        // ilk aramada bulunamadı: iki kat geniş aramayla bir kez daha dene
+        const genis = araCok(sorguMetni, etiket.alt, paket.top_k * 2);
+        if (genis.length > sonuclar.length) {
+          console.info("Biyo: ilk aramada bulunamadı, geniş arama deneniyor");
+          olay("durum", { t: "Kitaplarda daha geniş arıyorum…" });
+          sonuclar = genis;
+          sonuc = await cevapla(sonuclar, true, TEKRAR_NOTU + (webAcik ? TEKRAR_WEB : ""));
+        }
+        if (sonuc.bulunamadi && webAcik) {
+          // kitaplarda yok: internetten ara
+          console.info("Biyo: kitaplarda bulunamadı, internette aranıyor");
+          olay("durum", { t: "Kitaplarda bulamadım, internette arıyorum…" });
+          try { web = await webCevapla(sonuclar.slice(0, paket.top_k)); } catch (e) { console.warn("Biyo: web araması yapılamadı", e); }
+        }
+        // internet de yoksa: "EKSİK" ekrana yazılmaz, eldeki bilgiyle çözmesi istenir
+        if (!web && sonuc.bulunamadi && sonuc.cevap.replace(/^[\s*_#>"“]+/, "").startsWith(EKSIK)) {
+          sonuc = await cevapla(sonuclar.slice(0, paket.top_k), false, ZORLA_NOTU);
+        } else if (!web) yazdir(sonuc);
+      } else {
+        yazdir(sonuc);                                    // çok kısa cevap: karar verilemeden bitti
+      }
+    }
+    if (web) { sonuc = web; sonuclar = web.kaynaklar; }
     if (sonuc.red) {
       olay("hata", { mesaj: "Bu soru cevaplanamadı. Soruyu başka biçimde sormayı deneyin." });
       return;
@@ -307,7 +436,14 @@ async function sohbet({ question, image, history }, olay) {
     const resmi = /\[R(\d)\]/.exec(cevap);
     const q = resmi && adaylar[Number(resmi[1]) - 1];
     if (q) liste.unshift({ kitap: `ÖSYM ${q.yil} ${SINAV_ADI[q.sinav] || q.sinav}, temel kitapçık soru ${q.no}`, yayin: "resmi cevap anahtarı",
-      baski: "", baslik: "", sayfa: "", gorsel: null });
+      baski: "", baslik: "", sayfa: "", gorsel: null, baglanti: q.kaynak || "", dugme: "Kitapçığı aç" });
+    for (const [adres, baslik] of (web ? web.web : [])) {
+      let site = "";
+      try { site = new URL(adres).hostname.replace(/^www\./, ""); } catch (e) { continue; }
+      const ad = baslik.length > 70 ? baslik.slice(0, 67).trimEnd() + "…" : baslik;
+      liste.push({ kitap: `İnternet: ${ad || site}`, yayin: ad ? site : "", baski: "", baslik: "", sayfa: "", gorsel: null,
+        baglanti: adres, dugme: "Sayfayı aç" });
+    }
     olay("bitti", { kaynakca: liste });
   } catch (e) {
     console.error(e);
@@ -325,4 +461,10 @@ async function sayfa(gorsel, yon) {
   return { gorsel: hedef[0], sayfa: hedef[1], kitap: paket.kitaplar[hedef[2]].ad };
 }
 
-window.BiyoMotor = { sohbet, sayfa, hazir, ara: async (s, k) => { await hazir; return ara(s, k || paket.top_k); } };
+window.BiyoMotor = {
+  sohbet, sayfa, hazir,
+  ara: async (s, k) => { await hazir; return ara(s, k || paket.top_k); },
+  // sınamalar için
+  araCok: async (s, alt, k) => { await hazir; return araCok(s, alt, k || paket.top_k); },
+  resmiAdaylar: async (etiket, metin) => { await hazir; return resmiAdaylar(etiket, metin); },
+};
